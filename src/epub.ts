@@ -89,6 +89,7 @@ export class EpubView extends FileView {
     private typeface!: HTMLSelectElement;
     private leading!: HTMLSelectElement;
     private measure!: HTMLSelectElement;
+    private columns!: HTMLSelectElement;
     private justify!: HTMLInputElement;
     private typeControls: (HTMLSelectElement | HTMLInputElement)[] = [];
     private progressTimer: number | null = null;
@@ -594,7 +595,7 @@ export class EpubView extends FileView {
         };
         // Each control is named by the words beside it, so what is seen is what is said to it.
         // The type a book is read in: its typeface, the space between its lines, the width of its column, and whether it is set flush.
-        const choice = <K extends 'bookFont' | 'lineSpacing' | 'measure'>(
+        const choice = <K extends 'bookFont' | 'lineSpacing' | 'measure' | 'pageColumns'>(
             label: string,
             name: string,
             key: K,
@@ -607,7 +608,7 @@ export class EpubView extends FileView {
             select.onchange = () => {
                 void this.callbacks.setPreferences({
                     ...this.callbacks.preferences(),
-                    [key]: key === 'lineSpacing' ? Number(select.value) : select.value
+                    [key]: key === 'lineSpacing' || key === 'pageColumns' ? Number(select.value) : select.value
                 });
             };
             this.typeControls.push(select);
@@ -627,9 +628,14 @@ export class EpubView extends FileView {
             ['180', 'Open']
         ]);
         this.measure = choice('Width', 'Width', 'measure', [
+            ['narrower', 'Extra narrow'],
             ['narrow', 'Narrow'],
             ['normal', 'Normal'],
             ['wide', 'Wide']
+        ]);
+        this.columns = choice('Columns', 'Page columns', 'pageColumns', [
+            ['1', 'One'],
+            ['2', 'Two']
         ]);
         const flush = preferences.createEl('label', { cls: 'annotator-book-type annotator-book-justify' });
         flush.createSpan({ text: 'Justify' });
@@ -905,7 +911,7 @@ export class EpubView extends FileView {
      */
     private readerDecides(target: HTMLElement, property: string): boolean {
         if (property.startsWith('outline')) return target.classList.contains('annotator-figure-choice');
-        const { pageLayout, bookFont, bookLeading, bookJustify } = this.contentEl.dataset;
+        const { pageLayout, bookFont, bookLeading, bookJustify, readingMode } = this.contentEl.dataset;
         if (pageLayout === 'fixed') return false;
         if (property === 'font-family')
             return (
@@ -916,6 +922,13 @@ export class EpubView extends FileView {
         if (property === 'line-height')
             return !!bookLeading && target.matches('p, li, blockquote, dd, dt, td, th, div');
         if (property === 'text-align') return bookJustify === 'true' && target.matches('p, li, dd');
+        // In pages a chapter's side padding is the page's margin, which the book's own body style would zero.
+        if (
+            readingMode === 'pagination' &&
+            /^padding-(?:left|right|inline)/.test(property) &&
+            target.classList.contains('annotator-epub-chapter')
+        )
+            return true;
         return property.startsWith('padding') && target.classList.contains('has-own-paper');
     }
     private async mountChapter(index: number, epoch: number) {
@@ -1536,6 +1549,7 @@ export class EpubView extends FileView {
             this.typeface.value = typeface;
             this.leading.value = String(leading);
             this.measure.value = measure;
+            this.columns.value = String(prefs.pageColumns === 2 ? 2 : 1);
             this.justify.checked = prefs.justify === true;
         }
         for (const mount of this.mounts.values()) {
@@ -1698,6 +1712,7 @@ export class EpubView extends FileView {
         for (const control of this.typeControls) control.disabled = fixedCurrent;
         // In pages the column is as wide as the page.
         if (this.measure) this.measure.disabled = fixedCurrent || paginated;
+        if (this.columns) this.columns.disabled = fixedCurrent || !paginated;
         // Why the control rests: said to a screen reader as its description, never as a system tooltip.
         if (fixedCurrent)
             this.font.setAttribute(
@@ -1706,7 +1721,9 @@ export class EpubView extends FileView {
             );
         else this.font.removeAttribute('aria-description');
         // In pages the text is one column as tall as the page, which runs on beside itself.
-        this.body.style.columnCount = paginated ? (fixedCurrent ? 'auto' : '1') : '';
+        // Two columns share the page's width and keep its gap between them, so a page turn still moves one page.
+        const columns = !vertical && this.callbacks.preferences().pageColumns === 2 ? '2' : '1';
+        this.body.style.columnCount = paginated ? (fixedCurrent ? 'auto' : columns) : '';
         this.body.style.columnFill = paginated ? 'auto' : '';
         this.body.style.maxWidth = vertical || [...this.mounts.values()].some(mount => mount.fixed) ? 'none' : '';
         const spread = fixedCurrent && paginated ? this.spreadFor(this.chapter) : undefined;

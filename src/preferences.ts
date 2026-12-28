@@ -14,7 +14,9 @@ export interface ReaderPreferences {
     /** Line spacing of a book's paragraphs in hundredths (155 is 1.55); 0 keeps what the book has. */
     lineSpacing?: number;
     /** How wide a book's column of text may be. */
-    measure?: 'narrow' | 'normal' | 'wide';
+    measure?: 'narrower' | 'narrow' | 'normal' | 'wide';
+    /** How many columns a reflowable book's page shows side by side. */
+    pageColumns?: 1 | 2;
     /** Whether a book's paragraphs are set flush on both sides. */
     justify?: boolean;
     /**
@@ -61,7 +63,10 @@ export function readerPreferences(value: unknown): ReaderPreferences {
             typeof raw.lineSpacing === 'number' && Number.isFinite(raw.lineSpacing) && raw.lineSpacing >= 100
                 ? Math.min(250, Math.round(raw.lineSpacing))
                 : 0,
-        measure: raw.measure === 'narrow' || raw.measure === 'wide' ? raw.measure : 'normal',
+        measure: ['narrower', 'narrow', 'wide'].includes(String(raw.measure))
+            ? (raw.measure as ReaderPreferences['measure'])
+            : 'normal',
+        pageColumns: raw.pageColumns === 2 ? 2 : 1,
         justify: raw.justify === true,
         darkFigures: raw.darkFigures === true
     };

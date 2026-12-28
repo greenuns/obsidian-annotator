@@ -144,11 +144,13 @@ test('a live page is scrolled to the annotation the reader was sent to, once its
 
 test('reader preferences validate persisted/legacy values without accepting corrupt positions', async () => {
  const {readerPreferences,readingPosition,annotationReference}=await import('./.generated/readers/preferences.js');
- assert.deepEqual(readerPreferences({readingMode:'pagination',fontSize:150}),{brightness:100,contrast:100,sepia:0,readingMode:'pagination',fontSize:150,theme:'system',bookFont:'publisher',lineSpacing:0,measure:'normal',justify:false,darkFigures:false});
+ assert.deepEqual(readerPreferences({readingMode:'pagination',fontSize:150}),{brightness:100,contrast:100,sepia:0,readingMode:'pagination',fontSize:150,theme:'system',bookFont:'publisher',lineSpacing:0,measure:'normal',pageColumns:1,justify:false,darkFigures:false});
  assert.equal(readerPreferences({darkFigures:true}).darkFigures,true);assert.equal(readerPreferences({darkFigures:'yes'}).darkFigures,false);
  // A book's type: only the choices offered are kept; anything else is the book's own.
  assert.deepEqual((({bookFont,lineSpacing,measure,justify})=>({bookFont,lineSpacing,measure,justify}))(readerPreferences({bookFont:'serif',lineSpacing:180,measure:'wide',justify:true})),{bookFont:'serif',lineSpacing:180,measure:'wide',justify:true});
  assert.deepEqual((({bookFont,lineSpacing,measure,justify})=>({bookFont,lineSpacing,measure,justify}))(readerPreferences({bookFont:'url(evil)',lineSpacing:'1.5',measure:'huge',justify:'yes'})),{bookFont:'publisher',lineSpacing:0,measure:'normal',justify:false});
+ assert.deepEqual((({measure,pageColumns})=>({measure,pageColumns}))(readerPreferences({measure:'narrower',pageColumns:2})),{measure:'narrower',pageColumns:2});
+ assert.equal(readerPreferences({pageColumns:3}).pageColumns,1);
  assert.equal(readerPreferences({lineSpacing:9000}).lineSpacing,250);assert.equal(readerPreferences({lineSpacing:50}).lineSpacing,0);
  assert.equal(readerPreferences({fontSize:Infinity,theme:'arbitrary CSS'}).fontSize,100);
  assert.equal(readerPreferences({fontSize:500}).fontSize,200);

@@ -1584,6 +1584,7 @@ body:is(.annotator-compact, .annotator-compact-setting) { --annotator-quote-line
 .annotator-epub-reader[data-book-font="notes"]:not([data-page-layout="fixed"], #annotator) .annotator-publication-content :not(code, pre, kbd, samp, code *, pre *, math, math *, svg, svg *) { font-family: var(--font-text); }
 .annotator-epub-reader[data-book-leading]:not([data-page-layout="fixed"], #annotator) .annotator-publication-content,
 .annotator-epub-reader[data-book-leading]:not([data-page-layout="fixed"], #annotator) .annotator-publication-content :is(p, li, blockquote, dd, dt, td, th, div) { line-height: var(--annotator-book-leading); }
+.annotator-epub-reader[data-book-measure="narrower"]:not([data-reading-mode="pagination"], [data-page-layout="fixed"]) .annotator-publication-content { max-width: 28em; }
 .annotator-epub-reader[data-book-measure="narrow"]:not([data-reading-mode="pagination"], [data-page-layout="fixed"]) .annotator-publication-content { max-width: 36em; }
 .annotator-epub-reader[data-book-measure="wide"]:not([data-reading-mode="pagination"], [data-page-layout="fixed"]) .annotator-publication-content { max-width: 64em; }
 .annotator-epub-reader[data-book-justify="true"]:not([data-page-layout="fixed"], #annotator) .annotator-publication-content :is(p, li, dd) { text-align: justify; hyphens: auto; -webkit-hyphens: auto; }
